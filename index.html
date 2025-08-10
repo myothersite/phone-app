@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Latest Image & Location</title>
+  <script src="./static/crypto-js.min.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    img { max-width: 90%; margin: 10px 0; }
+  </style>
+</head>
+<body>
+
+<h2>Decrypt Latest Data</h2>
+<input type="password" id="pw" placeholder="Enter password" />
+<button onclick="decrypt()">Decrypt</button>
+<button onclick="refresh()">Refresh</button>
+
+<div id="output">
+  <p><b>Location:</b></p>
+  <pre id="loc">---</pre>
+  <img id="img" src="" alt="No image" />
+</div>
+
+<script>
+function decrypt() {
+  const pw = document.getElementById("pw").value;
+  fetch("./static/latest.json")
+    .then(res => res.text())
+    .then(enc => {
+      console.log(enc)
+      enc=JSON.parse(enc);
+      const decrypted = CryptoJS.AES.decrypt(enc['location'], pw).toString(CryptoJS.enc.Utf8);
+      if (!decrypted) {
+        alert("Wrong password or corrupt data.");
+        return;
+      }
+      var decrypted2 = "";
+      if(enc['image']) {
+        decrypted2 = CryptoJS.AES.decrypt(enc['image'], pw).toString(CryptoJS.enc.Utf8);
+        console.log(decrypted2)
+        if (!decrypted2) {
+          alert("Wrong password or corrupt data.");
+          return;
+        }
+      }
+      const obj = JSON.parse(decrypted);
+      document.getElementById("loc").textContent = JSON.stringify(obj);
+      document.getElementById("img").src = "data:image/jpeg;base64," + decrypted2;
+    })
+    .catch(err => alert("Failed to load: " + err));
+}
+
+function refresh() {
+  if (document.getElementById("pw").value) {
+    decrypt();
+  }
+}
+
+// Auto refresh every 60s
+setInterval(refresh, 60000);
+</script>
+
+</body>
+</html>
